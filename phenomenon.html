@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>现象之外：午夜房间</title>
+  <style>
+    :root {
+      --bg: #050608;
+      --panel: #11131a;
+      --panel-2: #181b23;
+      --text: #d7d9df;
+      --muted: #9fa4b1;
+      --danger: #f24b4b;
+      --accent: #5cb1ff;
+      --ok: #66d38e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #131722 0%, var(--bg) 48%, #010102 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    /* 轻微故障条纹层 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.02) 0px,
+        rgba(255,255,255,0.02) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      pointer-events: none;
+      mix-blend-mode: screen;
+      animation: scan 7s linear infinite;
+    }
+
+    @keyframes scan {
+      0% { transform: translateY(-3%); }
+      100% { transform: translateY(3%); }
+    }
+
+    .app {
+      width: min(980px, 100%);
+      background: rgba(11, 13, 18, 0.92);
+      border: 1px solid #2a2f3b;
+      border-radius: 16px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+      overflow: hidden;
+      position: relative;
+    }
+
+    header {
+      padding: 14px 16px;
+      background: linear-gradient(90deg, #10131a, #171b24);
+      border-bottom: 1px solid #262c36;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      color: #f1f2f5;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(80px, 1fr));
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #262c36;
+      background: #0d1016;
+    }
+
+    .badge {
+      background: var(--panel);
+      border: 1px solid #2a2f3b;
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 0.84rem;
+      text-align: center;
+    }
+
+    .badge span {
+      display: block;
+      margin-top: 4px;
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .fear span { color: var(--danger); }
+    .clues span { color: var(--accent); }
+    .time span { color: var(--ok); }
+
+    .room {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      background: linear-gradient(180deg, #0e1118 0%, #090b0f 100%);
+    }
+
+    .item {
+      background: var(--panel-2);
+      border: 1px solid #2b313d;
+      border-radius: 12px;
+      min-height: 74px;
+      color: #e7eaf0;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .2s ease, background .2s;
+    }
+
+    .item:hover, .item:focus-visible {
+      transform: translateY(-2px);
+      border-color: #5e6a7f;
+      background: #232936;
+      outline: none;
+    }
+
+    .item small {
+      display: block;
+      color: #98a1b2;
+      margin-top: 6px;
+      font-size: 0.78rem;
+    }
+
+    .log {
+      border-top: 1px solid #262c36;
+      padding: 12px 14px;
+      min-height: 145px;
+      max-height: 210px;
+      overflow: auto;
+      background: #090b10;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .line { margin: 0 0 8px; }
+    .line.warn { color: #ff8d8d; }
+    .line.system { color: #8dd3ff; }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding: 10px 14px 14px;
+      background: #090b10;
+    }
+
+    .btn {
+      border: 1px solid #394151;
+      background: #1a202b;
+      color: #ecf0f6;
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #252d3b; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .modal {
+      width: min(520px, 100%);
+      background: #0f131b;
+      border: 1px solid #333a46;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .modal h2 { margin: 0 0 8px; }
+    .modal p { color: #c9ced9; line-height: 1.6; }
+
+    .hide { display: none; }
+
+    /* 随机事件时的闪烁效果 */
+    .flash {
+      animation: flash .24s 2;
+    }
+
+    @keyframes flash {
+      50% { filter: brightness(1.6) contrast(1.15); }
+    }
+
+    @media (max-width: 640px) {
+      .room { grid-template-columns: 1fr; }
+      .status { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <h1>现象之外：午夜房间</h1>
+      <div class="subtitle">00:37，你在一间出租屋醒来。窗外的城市出现了无法解释的异常光带。</div>
+    </header>
+
+    <section class="status">
+      <div class="badge fear">恐惧值 Fear<span id="fearValue">20</span></div>
+      <div class="badge clues">线索 Clues<span id="cluesValue">0/5</span></div>
+      <div class="badge time">生存时长<span id="timeValue">00:00</span></div>
+    </section>
+
+    <section class="room">
+      <button class="item" data-item="window">窗户<small>拉开窗帘，查看异常天幕</small></button>
+      <button class="item" data-item="door">门<small>通往楼道，门锁发热</small></button>
+      <button class="item" data-item="phone">电话<small>座机时好时坏</small></button>
+      <button class="item" data-item="tv">电视<small>老旧显像管电视</small></button>
+      <button class="item" data-item="diary">日记<small>你昨天的手写记录</small></button>
+      <button class="item" data-item="flashlight">手电筒<small>电量不稳定，但很关键</small></button>
+      <button class="item" data-item="closet">衣柜<small>门缝里传来轻微撞击声</small></button>
+    </section>
+
+    <section class="log" id="log"></section>
+
+    <section class="controls">
+      <button class="btn" id="startBtn">开始游戏</button>
+      <button class="btn" id="restartBtn">重新开始</button>
+    </section>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal" id="modal">
+      <h2 id="modalTitle">准备好了吗？</h2>
+      <p id="modalText">午夜之后，这座城开始“复制”天空。请在房间中寻找线索，压住恐惧，找到离开的方法。</p>
+      <button class="btn" id="modalBtn">进入房间</button>
+    </div>
+  </div>
+
+  <script>
+    // ======= 核心状态 =======
+    const GOAL_CLUES = 5;
+    const MAX_FEAR = 100;
+
+    let state = {};
+    let timer = null;
+    let randomEventTimer = null;
+
+    const gotClues = new Set(); // 记录已获得线索，防止重复加分
+
+    const fearValue = document.getElementById("fearValue");
+    const cluesValue = document.getElementById("cluesValue");
+    const timeValue = document.getElementById("timeValue");
+    const log = document.getElementById("log");
+    const app = document.getElementById("app");
+
+    const overlay = document.getElementById("overlay");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalText = document.getElementById("modalText");
+    const modalBtn = document.getElementById("modalBtn");
+
+    function resetGame() {
+      state = {
+        fear: 20,
+        clues: 0,
+        started: false,
+        seconds: 0,
+        ended: false,
+      };
+      gotClues.clear();
+      log.innerHTML = "";
+      addLog("你听见远处警报连续响了三次，像是在提醒某个阈值已经被突破。", "system");
+      addLog("提示：窗户会提高恐惧值；收集 5 条线索后再尝试开门。", "system");
+      render();
+      stopTimers();
+    }
+
+    function startGame() {
+      if (state.started && !state.ended) return;
+      state.started = true;
+      state.ended = false;
+      overlay.classList.add("hide");
+      addLog("你摸黑坐起身，墙上的钟停在 00:37。", "line");
+      startTimers();
+      render();
+    }
+
+    function startTimers() {
+      stopTimers();
+      timer = setInterval(() => {
+        if (state.ended) return;
+        state.seconds += 1;
+        render();
+      }, 1000);
+
+      // 随机事件定时器：每 6 秒尝试触发一次
+      randomEventTimer = setInterval(() => {
+        if (!state.started || state.ended) return;
+        if (Math.random() < 0.55) triggerRandomEvent();
+      }, 6000);
+    }
+
+    function stopTimers() {
+      clearInterval(timer);
+      clearInterval(randomEventTimer);
+    }
+
+    function render() {
+      fearValue.textContent = state.fear;
+      cluesValue.textContent = `${state.clues}/${GOAL_CLUES}`;
+      timeValue.textContent = formatTime(state.seconds);
+    }
+
+    function formatTime(seconds) {
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    // 添加日志
+    function addLog(text, type = "line") {
+      const p = document.createElement("p");
+      p.className = `line ${type}`;
+      p.textContent = text;
+      log.prepend(p);
+    }
+
+    // 增减恐惧值，自动检查坏结局
+    function adjustFear(delta) {
+      state.fear = Math.max(0, Math.min(MAX_FEAR, state.fear + delta));
+      render();
+      if (state.fear >= MAX_FEAR) {
+        endGame(false, "恐惧突破临界值", "你看见窗外第二轮月亮升起，房间开始重复自身。你没能离开这层回路。");
+      }
+    }
+
+    // 获得线索
+    function getClue(key, message) {
+      if (gotClues.has(key)) return;
+      gotClues.add(key);
+      state.clues += 1;
+      addLog(`【线索 +1】${message}`, "system");
+      render();
+    }
+
+    // 各物品交互剧情
+    function interact(item) {
+      if (!state.started || state.ended) {
+        addLog("先点击“开始游戏”进入房间。", "warn");
+        return;
+      }
+
+      switch (item) {
+        case "window":
+          adjustFear(14);
+          addLog("你掀开窗帘，发现对面大楼的每一层都亮着同一盏灯，像复制粘贴。", "warn");
+          if (state.fear > 60) {
+            addLog("玻璃反射里的人影比你慢半拍抬头。", "warn");
+          }
+          break;
+
+        case "door":
+          if (state.clues >= GOAL_CLUES) {
+            endGame(true, "你找到了离开路径", "你按线索顺序敲了三下门框，门锁冷却。楼道里出现唯一一段没有回声的台阶。你离开了这间房。 ");
+          } else {
+            adjustFear(6);
+            addLog("门把手烫得惊人，锁孔里塞着黑色细灰。线索还不够。", "warn");
+          }
+          break;
+
+        case "phone":
+          addLog("电话突然接通，另一头是你自己的声音：‘别看天上，先找光源编号。’", "line");
+          getClue("phone", "电话底座下写着：‘光源编号 = 7-1-3’。");
+          break;
+
+        case "tv":
+          adjustFear(8);
+          addLog("电视满屏雪花，几秒后闪出一帧地图：地下通道入口被圈了出来。", "line");
+          getClue("tv", "电视静电中出现了‘B2 东侧维护门’字样。");
+          break;
+
+        case "diary":
+          addLog("日记最后一页写着：‘如果今晚再发生，就按“衣柜-手电-电话-门”的顺序。’", "line");
+          getClue("diary", "你确认了一个操作顺序提示。");
+          adjustFear(-5);
+          break;
+
+        case "flashlight":
+          addLog("手电筒照向天花板，浮现荧光涂层：‘避开镜面，沿着无回声方向走。’", "line");
+          getClue("flashlight", "手电照出了隐藏文字。 ");
+          adjustFear(-8);
+          break;
+
+        case "closet":
+          addLog("你拉开衣柜，里面挂着一件潮湿外套，口袋里有一把贴着‘B2’的钥匙。", "line");
+          getClue("closet", "衣柜里找到 B2 标记钥匙。 ");
+          // 衣柜有小概率惊吓
+          if (Math.random() < 0.35) {
+            adjustFear(10);
+            addLog("衣柜深处传来短促敲击，像有人在里面复读你的呼吸。", "warn");
+          }
+          break;
+      }
+
+      render();
+    }
+
+    // 随机恐怖事件
+    function triggerRandomEvent() {
+      const events = [
+        () => {
+          app.classList.add("flash");
+          setTimeout(() => app.classList.remove("flash"), 300);
+          adjustFear(5);
+          addLog("灯光连闪三次，房间亮度在每次闪烁后都更暗一点。", "warn");
+        },
+        () => {
+          addLog("电话自己响了两声后停止，来电显示只有‘###’。", "warn");
+          adjustFear(4);
+        },
+        () => {
+          addLog("电视自动开机，雪花屏中央出现你的房间俯视图。", "warn");
+          adjustFear(7);
+        }
+      ];
+      const ev = events[Math.floor(Math.random() * events.length)];
+      ev();
+    }
+
+    // 结局处理
+    function endGame(isGood, title, text) {
+      state.ended = true;
+      stopTimers();
+      modalTitle.textContent = isGood ? `【好结局】${title}` : `【坏结局】${title}`;
+      modalText.textContent = `${text}（生存时长：${formatTime(state.seconds)}，线索：${state.clues}/${GOAL_CLUES}）`;
+      modalBtn.textContent = "再试一次";
+      overlay.classList.remove("hide");
+      addLog(isGood ? "你成功离开了回路。" : "恐惧吞没了判断。", isGood ? "system" : "warn");
+    }
+
+    // 绑定交互
+    document.querySelectorAll(".item").forEach(btn => {
+      btn.addEventListener("click", () => interact(btn.dataset.item));
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      resetGame();
+      overlay.classList.remove("hide");
+      modalTitle.textContent = "重新开始";
+      modalText.textContent = "新一轮异常即将开始。准备好后进入房间。";
+      modalBtn.textContent = "进入房间";
+    });
+
+    modalBtn.addEventListener("click", () => {
+      if (state.ended) resetGame();
+      startGame();
+    });
+
+    // 初始化
+    resetGame();
+  </script>
+</body>
+</html>
